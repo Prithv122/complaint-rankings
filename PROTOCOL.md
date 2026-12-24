@@ -80,3 +80,9 @@ variance, to see what happens when the model is wrong.
   complaint rates differ far more.
 - Three years for `pooled3`: lowest development deviance of 1, 2 or 3 years.
 - On development years `shrunk` beat floored `raw` by only about 3%, so the 5% bar may well not be met.
+
+## Changes after the first commit
+
+- Descriptive additions to the Q1 output only: the number of neighbouring pairs in which both
+  insurers have zero upheld complaints, and the pooled count of claims over all years. The
+  criteria, models, years, metrics and pass rule are unchanged.

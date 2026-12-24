@@ -1,3 +1,5 @@
+import csv
+
 from complaint_rankings import data
 
 
@@ -26,3 +28,17 @@ def test_committed_snapshot_is_the_pinned_download():
     assert data.sha256(data.SNAPSHOT) == data.SHA256
     table = data.load()
     assert min(table) == 2009 and max(table) == 2024 and 2016 not in table
+
+
+def test_2016_in_the_snapshot_repeats_2015():
+    with data.SNAPSHOT.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    by_year = {
+        year: sorted(
+            tuple(v for k, v in r.items() if k != "filing_year")
+            for r in rows
+            if r["filing_year"] == year
+        )
+        for year in ("2015", "2016")
+    }
+    assert by_year["2015"] == by_year["2016"]

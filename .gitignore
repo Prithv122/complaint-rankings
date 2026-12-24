@@ -1,5 +1,3 @@
-# Local tool files
-
 # Environments & secrets
 .env
 .env.local

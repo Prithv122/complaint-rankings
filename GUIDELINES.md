@@ -12,7 +12,7 @@ Python 3.12, numpy, scipy, matplotlib, pytest, ruff, uv. No services, keys or GP
 
 ## Acceptance criteria
 
-- [x] Protocol committed before held-out years were scored
+- [x] Protocol committed before the scoring code and results
 - [x] Q1 with exact pairwise probabilities, rank intervals and multiple-pair handling
 - [x] Q2 against raw, market-average and pooled baselines with insurer-bootstrap intervals
 - [x] Method checked on simulated insurers with known rates
@@ -23,6 +23,7 @@ Python 3.12, numpy, scipy, matplotlib, pytest, ruff, uv. No services, keys or GP
 
 - `uv` for dependencies; `ruff check` + `ruff format`; `pytest`.
 - Neutral wording: a complaint ratio is not proof of wrongdoing. No insurer is named in prose.
+- Anything added after results were seen is labelled post-hoc.
 - Changes to the method go in the log at the foot of `PROTOCOL.md`.
 
 ## Project-specific notes

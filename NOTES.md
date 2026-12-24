@@ -18,6 +18,15 @@
   the 5% bar might not be met. On 2019-2024 it was higher. The development figure is a reason not to
   read the held-out one as a stable property.
 
+## After review (post-hoc)
+
+- One claimed pair was two insurers with no complaints: the claim came from the prior and the
+  premiums. Counts with and without such pairs are now both reported.
+- The claim count moves with the prior. An earlier statement that the method was generous to the
+  ranking was not supported and has been removed.
+- One prior across sizes under-covers small insurers badly when rates depend on size.
+- The optimiser can stop with ABNORMAL on a flat likelihood; a gradient-free retry covers it.
+
 ## Choices
 
 - Gamma-Poisson over a normal approximation on ratios: most counts are tiny, where the

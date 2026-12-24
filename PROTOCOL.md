@@ -86,3 +86,19 @@ variance, to see what happens when the model is wrong.
 - Descriptive additions to the Q1 output only: the number of neighbouring pairs in which both
   insurers have zero upheld complaints, and the pooled count of claims over all years. The
   criteria, models, years, metrics and pass rule are unchanged.
+
+### Post-hoc, after the results were seen (independent review, 2026-12-24)
+
+No registered criterion, model, year, metric or pass rule changed, and the registered count stays
+12 of 2,287. Added and labelled post-hoc:
+
+- Q1: claims among pairs with at least one complaint; the count with the prior fitted on insurers of
+  at least $5m premium; the count from an exact conditional binomial test (one-sided 5%).
+- Q2: the direct comparison of three-year pooled raw ratios with one year's raw ratio.
+- Simulation: true rates that depend on insurer size, 2015 and 2024 premiums.
+- `dev` command reproducing the development-year scoring. That scoring was first done with
+  uncommitted scripts before the protocol commit.
+- Fitting: a Nelder-Mead retry when L-BFGS-B fails.
+- `dev` gives 0.02062 for one-year shrinkage at $5m where the original script gave 0.02072, probably
+  because that script's optimiser stopped early. The gap over floored `raw` is about 3% either way,
+  and no choice changes.

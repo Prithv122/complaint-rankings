@@ -29,5 +29,31 @@
    "strict_false_claim_share": 0.0,
    "strict_tables_with_a_false_claim": 0.0
   }
+ },
+ "size_dependent": {
+  "2015": {
+   "replications": 500,
+   "threshold": 5.0,
+   "small_insurers": 49,
+   "large_insurers": 109,
+   "small_prior_mean": 0.23313200876052967,
+   "large_prior_mean": 0.028913779991124638,
+   "coverage_small": 0.5235918367346939,
+   "coverage_large": 0.9344587155963302,
+   "claimed_pairs_per_table": 0.292,
+   "false_claim_share": 0.0821917808219178
+  },
+  "2024": {
+   "replications": 500,
+   "threshold": 5.0,
+   "small_insurers": 28,
+   "large_insurers": 100,
+   "small_prior_mean": 2.128112168926039,
+   "large_prior_mean": 0.0496030849072008,
+   "coverage_small": 0.7483571428571429,
+   "coverage_large": 0.9004399999999999,
+   "claimed_pairs_per_table": 1.534,
+   "false_claim_share": 0.03911342894393742
+  }
  }
 }

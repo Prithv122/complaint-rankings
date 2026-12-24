@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from complaint_rankings import analysis, cli, data, ranking, report
+from complaint_rankings import analysis, cli, data, report
 
 RESULTS = data.ROOT / "results"
 
@@ -21,21 +21,30 @@ def test_readme_shows_exactly_the_committed_results():
     assert block == report.render(results)
 
 
-def test_next_year_results_reproduce_from_the_data():
-    fresh, saved = analysis.q2(data.load()), committed("q2")
-    assert fresh["passed"] == saved["passed"]
-    assert fresh["main"]["insurer_years"] == saved["main"]["insurer_years"]
-    assert fresh["main"]["deviance"] == pytest.approx(saved["main"]["deviance"], rel=1e-3)
-    for name, comparison in saved["main"]["comparisons"].items():
-        assert fresh["main"]["comparisons"][name] == pytest.approx(comparison, abs=1e-3)
+def assert_same(fresh, saved, path="results"):
+    """Every key and value; floats and rank positions allow for platform rounding."""
+    if isinstance(saved, dict):
+        assert set(fresh) == set(saved), path
+        for key in saved:
+            assert_same(fresh[key], saved[key], f"{path}.{key}")
+    elif isinstance(saved, list):
+        assert len(fresh) == len(saved), path
+        for index, pair in enumerate(zip(fresh, saved, strict=True)):
+            assert_same(*pair, f"{path}[{index}]")
+    elif path.endswith((".low", ".high", ".median_rank_interval_width")) and abs(saved) >= 1:
+        assert abs(fresh - saved) <= 1, path  # ranks from random draws
+    elif isinstance(saved, float):
+        assert fresh == pytest.approx(saved, rel=1e-3, abs=1e-3), path
+    else:
+        assert fresh == saved, path
 
 
-def test_ranking_counts_reproduce_from_the_data():
-    saved = committed("q1")["all_insurers"]
-    for year, table in data.load().items():
-        fresh = ranking.analyse_year(table)
-        for key in ("insurers", "adjacent_distinguishable", "adjacent_bonferroni"):
-            assert fresh[key] == saved[str(year)][key], (year, key)
+@pytest.mark.parametrize(
+    ("name", "build"),
+    [("q1", analysis.q1), ("q2", analysis.q2), ("development", analysis.development)],
+)
+def test_results_reproduce_from_the_data(name, build):
+    assert_same(json.loads(json.dumps(build(data.load()))), committed(name))
 
 
 def test_command_line_runs_offline(tmp_path, synthetic_table):
@@ -48,5 +57,13 @@ def test_command_line_runs_offline(tmp_path, synthetic_table):
         for year, rows in synthetic_table.items():
             writer.writerows([k, i.upheld, i.premium, i.rank, year] for k, i in rows.items())
     cli.main(["analyse", "--data", str(source), "--out", str(tmp_path), "--replications", "3"])
-    for name in ("q1.json", "q2.json", "simulation.json", "summary.md", "rank_intervals.png"):
+    cli.main(["dev", "--data", str(source), "--out", str(tmp_path)])
+    for name in (
+        "development.json",
+        "q1.json",
+        "q2.json",
+        "simulation.json",
+        "summary.md",
+        "rank_intervals.png",
+    ):
         assert (tmp_path / name).stat().st_size > 0

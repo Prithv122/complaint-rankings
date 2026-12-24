@@ -33,7 +33,7 @@ def test_fit_recovers_known_prior():
     assert prior.m == pytest.approx(0.05, rel=0.05)
 
 
-def test_pairs_with_no_complaints_are_not_distinguishable():
+def test_equal_premium_pairs_with_no_complaints_are_not_distinguishable():
     table = {str(j): Insurer(0, 10.0, j + 1) for j in range(5)}
     table["5"] = Insurer(40, 10.0, 6)
     result = ranking.analyse_year(table)
@@ -50,3 +50,29 @@ def test_simulated_coverage_and_false_claims(kind):
     assert 0.86 <= result["rate_interval_coverage"] <= 0.94
     assert 0.86 <= result["rank_interval_coverage"] <= 0.96
     assert result["false_claim_share"] <= 0.06
+
+
+def test_unequal_premiums_can_separate_two_insurers_with_no_complaints():
+    table = {"0": Insurer(0, 3000.0, 1), "1": Insurer(0, 1.0, 2)}
+    table |= {str(j): Insurer(3, 100.0, j + 1) for j in range(2, 22)}
+    result = ranking.analyse_year(table)
+    assert result["adjacent_distinguishable"] == 1  # the two with no complaints
+    assert result["adjacent_distinguishable_with_a_complaint"] == 0
+    assert result["adjacent_binomial"] == 0  # without a prior, two zeros say nothing
+
+
+def test_fit_falls_back_when_the_first_optimiser_fails(monkeypatch):
+    rng = np.random.default_rng(3)
+    e = rng.uniform(5, 200, 300)
+    y = rng.poisson(rng.gamma(2.0, 0.025, 300) * e).astype(float)
+    expected = model.fit_prior(y, e)
+    real = model.optimize.minimize
+
+    def abnormal(*args, **kwargs):
+        result = real(*args, **kwargs)
+        if kwargs["method"] == "L-BFGS-B":
+            result.success, result.message = False, "ABNORMAL"
+        return result
+
+    monkeypatch.setattr(model.optimize, "minimize", abnormal)
+    assert model.fit_prior(y, e) == pytest.approx(expected, rel=1e-4)

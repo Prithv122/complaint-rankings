@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from complaint_rankings import predict
+from complaint_rankings import analysis, predict
 from complaint_rankings.data import Insurer
 
 TARGET = 2021
@@ -23,7 +23,12 @@ def leaky_predictions(table, target):
 def assert_blind_to_future(predictions, table, target):
     changed = {
         year: {
-            k: Insurer(i.upheld * 7 + 3, i.premium, i.rank) if year >= target else i
+            # The target year's premium is a legitimate input; everything later is not.
+            k: Insurer(
+                i.upheld * 7 + 3 if year >= target else i.upheld,
+                i.premium * (1 + int(k) % 5) if year > target else i.premium,
+                i.rank,
+            )
             for k, i in rows.items()
         }
         for year, rows in table.items()
@@ -38,6 +43,16 @@ def test_predictions_do_not_use_the_target_or_later_years(synthetic_table):
 def test_the_leak_check_catches_a_planted_leak(synthetic_table):
     with pytest.raises(AssertionError):
         assert_blind_to_future(leaky_predictions, synthetic_table, TARGET)
+
+
+def later_premium_leak(table, target):
+    """Planted leak: exposure is taken from the year after the target."""
+    return np.array([i.premium for i in table[target + 1].values()])
+
+
+def test_the_leak_check_catches_a_later_premium(synthetic_table):
+    with pytest.raises(AssertionError):
+        assert_blind_to_future(later_premium_leak, synthetic_table, TARGET)
 
 
 def test_history_reaching_the_target_year_is_refused(synthetic_table):
@@ -57,3 +72,11 @@ def test_deviance_by_hand():
     assert d[0] == pytest.approx(6.0)  # 2 * mu
     assert d[1] == pytest.approx(0.0)
     assert np.isinf(d[2])
+
+
+@pytest.mark.parametrize(
+    ("improvement", "low", "expected"),
+    [(0.0501, 0.001, True), (0.05, 0.001, True), (0.0499, 0.001, False), (0.2, -0.001, False)],
+)
+def test_pass_rule_on_both_sides(improvement, low, expected):
+    assert analysis.passes({"improvement": improvement, "low": low}) is expected

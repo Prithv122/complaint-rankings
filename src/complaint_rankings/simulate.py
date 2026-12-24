@@ -66,3 +66,46 @@ def simulate(
         "strict_false_claim_share": strict_false / strict_claims if strict_claims else 0.0,
         "strict_tables_with_a_false_claim": tables_with_false / replications,
     }
+
+
+def size_dependent(
+    premiums: np.ndarray,
+    small: model.Prior,
+    large: model.Prior,
+    threshold: float,
+    *,
+    replications: int = 500,
+    seed: int = 0,
+) -> dict:
+    """Post-hoc: true rates that differ by insurer size, fitted with the usual single prior."""
+    rng = np.random.default_rng(seed)
+    is_small = premiums < threshold
+    shape_true = np.where(is_small, small.a, large.a)
+    mean_true = np.where(is_small, small.m, large.m)
+    covered_small, covered_large = [], []
+    claims = false = 0
+    for _ in range(replications):
+        truth = rng.gamma(shape_true, mean_true / shape_true)
+        y = rng.poisson(truth * premiums).astype(float)
+        shape, rate = model.posterior(model.fit_prior(y, premiums), y, premiums)
+        cdf = model.special.gammainc(shape, rate * truth)
+        inside = (cdf >= 0.05) & (cdf <= 0.95)
+        covered_small.append(np.mean(inside[is_small]))
+        covered_large.append(np.mean(inside[~is_small]))
+        order = np.lexsort((-premiums, y / premiums))
+        p = model.prob_lower(shape[order][:-1], rate[order][:-1], shape[order][1:], rate[order][1:])
+        claimed = p >= CRITERION
+        claims += int(claimed.sum())
+        false += int((claimed & (truth[order][:-1] >= truth[order][1:])).sum())
+    return {
+        "replications": replications,
+        "threshold": threshold,
+        "small_insurers": int(is_small.sum()),
+        "large_insurers": int((~is_small).sum()),
+        "small_prior_mean": small.m,
+        "large_prior_mean": large.m,
+        "coverage_small": float(np.mean(covered_small)),
+        "coverage_large": float(np.mean(covered_large)),
+        "claimed_pairs_per_table": claims / replications,
+        "false_claim_share": false / claims if claims else 0.0,
+    }

@@ -12,6 +12,9 @@ def main(argv: list[str] | None = None) -> None:
     analyse.add_argument("--data", type=Path, default=data.SNAPSHOT)
     analyse.add_argument("--out", type=Path, default=data.ROOT / "results")
     analyse.add_argument("--replications", type=int, default=500, help="simulation replications")
+    dev = commands.add_parser("dev", help="reproduce the development-year choices")
+    dev.add_argument("--data", type=Path, default=data.SNAPSHOT)
+    dev.add_argument("--out", type=Path, default=data.ROOT / "results")
     args = parser.parse_args(argv)
 
     if args.command == "fetch":
@@ -22,6 +25,16 @@ def main(argv: list[str] | None = None) -> None:
             print("identical to the committed snapshot")
         else:
             print("differs from the committed snapshot: the publisher has changed the table")
+        return
+
+    if args.command == "dev":
+        result = analysis.development(data.load(args.data))
+        args.out.mkdir(parents=True, exist_ok=True)
+        analysis.write(args.out / "development.json", result)
+        for size, entry in result["sizes"].items():
+            print(f"minimum premium ${size}m")
+            for key, value in entry.items():
+                print(f"  {key}: {'-' if value is None else f'{value:.5f}'}")
         return
 
     results = analysis.run(args.data, args.out, args.replications)

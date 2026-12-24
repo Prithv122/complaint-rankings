@@ -6,6 +6,8 @@ from . import model
 from .data import Table
 
 METHODS = ("raw", "shrunk", "market", "pooled3", "shrunk3")
+# (years pooled, name of the raw method, name of the shrunk method)
+WINDOWS = ((1, "raw", "shrunk"), (3, "pooled3", "shrunk3"))
 FLOOR = 0.5  # expected complaints; applies to the two raw methods
 MIN_PREMIUM = 5.0
 
@@ -24,6 +26,7 @@ def predict(
     *,
     min_premium: float = MIN_PREMIUM,
     floor: float = FLOOR,
+    windows: tuple = WINDOWS,
 ) -> dict[str, dict[str, float]]:
     """Expected upheld complaints per method for insurers seen in the last history year.
 
@@ -44,7 +47,7 @@ def predict(
     level = market[last] * exposure
 
     out = {"market": level}
-    for window, raw_name, shrunk_name in ((1, "raw", "shrunk"), (3, "pooled3", "shrunk3")):
+    for window, raw_name, shrunk_name in windows:
         used = years[-window:]
         # Everyone in the last year, with counts and market-expected counts over the window.
         pool = list(eligible[last])
@@ -63,7 +66,8 @@ def predict(
         index = [row[k] for k in ids]
         out[raw_name] = np.maximum(upheld[index] / expected[index] * level, floor)
         out[shrunk_name] = shape[index] / rate[index] * level
-    return {name: dict(zip(ids, map(float, out[name]), strict=True)) for name in METHODS}
+    names = METHODS if windows == WINDOWS else tuple(out)
+    return {name: dict(zip(ids, map(float, out[name]), strict=True)) for name in names}
 
 
 def poisson_deviance(y: np.ndarray, mu: np.ndarray) -> np.ndarray:
@@ -79,21 +83,24 @@ def backtest(
     *,
     min_premium: float = MIN_PREMIUM,
     floor: float = FLOOR,
+    windows: tuple = WINDOWS,
 ) -> list[dict]:
     """One row per scored insurer-year."""
     rows = []
     for target in targets:
         history = {year: v for year, v in table.items() if year < target}
         premiums = {k: i.premium for k, i in table[target].items()}
-        predictions = predict(history, target, premiums, min_premium=min_premium, floor=floor)
-        for naic in predictions["raw"]:
+        predictions = predict(
+            history, target, premiums, min_premium=min_premium, floor=floor, windows=windows
+        )
+        for naic in predictions["market"]:
             rows.append(
                 {
                     "year": target,
                     "naic": naic,
                     "upheld": table[target][naic].upheld,
                     "premium": premiums[naic],
-                    **{name: predictions[name][naic] for name in METHODS},
+                    **{name: predictions[name][naic] for name in predictions},
                 }
             )
     return rows
@@ -144,6 +151,7 @@ def score(rows: list[dict], resamples: int = 2000, seed: int = 0) -> dict:
                 ("shrunk3", "pooled3"),
                 ("shrunk3", "shrunk"),
                 ("raw", "market"),
+                ("pooled3", "raw"),  # post-hoc
             )
         },
     }

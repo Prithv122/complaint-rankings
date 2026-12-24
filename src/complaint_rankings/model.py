@@ -35,12 +35,18 @@ def fit_prior(y: np.ndarray, e: np.ndarray) -> Prior:
     def loss(p):
         return -log_likelihood(Prior(*np.exp(p)), y, e)
 
-    result = optimize.minimize(
-        loss,
-        x0=[0.0, np.log(y.sum() / e.sum())],
-        method="L-BFGS-B",
-        bounds=[(-7, 7), (-12, 5)],
-    )
+    start = [0.0, np.log(max(y.sum(), 0.5) / e.sum())]  # finite when nobody complained
+    bounds = [(-7, 7), (-12, 5)]
+    result = optimize.minimize(loss, x0=start, method="L-BFGS-B", bounds=bounds)
+    if not result.success:
+        # L-BFGS-B can stop with ABNORMAL on a flat likelihood; retry without gradients.
+        result = optimize.minimize(
+            loss,
+            x0=start,
+            method="Nelder-Mead",
+            bounds=bounds,
+            options={"xatol": 1e-8, "fatol": 1e-10, "maxiter": 4000},
+        )
     if not result.success:
         raise RuntimeError(f"prior fit failed: {result.message}")
     return Prior(*(float(v) for v in np.exp(result.x)))

@@ -1,0 +1,33 @@
+{
+ "premiums_from_year": 2024,
+ "scenarios": {
+  "gamma": {
+   "true_rates": "gamma",
+   "replications": 500,
+   "insurers": 128,
+   "prior_shape": 0.2910486825321933,
+   "prior_mean": 0.21523174810261747,
+   "rate_interval_coverage": 0.897625,
+   "rank_interval_coverage": 0.913546875,
+   "claimed_pairs_per_table": 0.896,
+   "false_claim_share": 0.017857142857142856,
+   "strict_claims_per_table": 0.154,
+   "strict_false_claim_share": 0.0,
+   "strict_tables_with_a_false_claim": 0.0
+  },
+  "lognormal": {
+   "true_rates": "lognormal",
+   "replications": 500,
+   "insurers": 128,
+   "prior_shape": 0.2910486825321933,
+   "prior_mean": 0.21523174810261747,
+   "rate_interval_coverage": 0.91415625,
+   "rank_interval_coverage": 0.8890625,
+   "claimed_pairs_per_table": 1.182,
+   "false_claim_share": 0.04230118443316413,
+   "strict_claims_per_table": 0.286,
+   "strict_false_claim_share": 0.0,
+   "strict_tables_with_a_false_claim": 0.0
+  }
+ }
+}

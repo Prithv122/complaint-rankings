@@ -1,5 +1,7 @@
 # Complaint rankings
 
+[![CI](https://github.com/Prithv122/complaint-rankings/actions/workflows/ci.yml/badge.svg)](https://github.com/Prithv122/complaint-rankings/actions/workflows/ci.yml)
+
 > New York ranks motor insurers by complaint ratio every year. How much of that order can the data
 > support, and does adjusting for noise predict the next year better?
 
@@ -193,9 +195,10 @@ clear-cut. The gain varies from year to year, and some single-year intervals inc
 
 ## How to run
 
-Needs [uv](https://docs.astral.sh/uv/). From a clone of this repository:
-
+Needs [uv](https://docs.astral.sh/uv/).
 ```bash
+git clone https://github.com/Prithv122/complaint-rankings.git
+cd complaint-rankings
 uv sync --all-groups
 uv run pytest
 uv run complaint-rankings analyse
